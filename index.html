@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合成串串</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366F1',
+                        secondary: '#F43F5E',
+                        accent: '#10B981',
+                        neutral: '#F3F4F6',
+                    },
+                    fontFamily: {
+                        game: ['"Arial Rounded MT Bold"', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .game-shadow {
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            }
+            .piece-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+        }
+    </style>
+    <style>
+        body {
+            touch-action: manipulation;
+        }
+        canvas {
+            touch-action: none;
+        }
+        .piece-animation {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-neutral to-white min-h-screen font-game text-gray-800">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <div class="flex flex-col items-center">
+            <h1 class="text-[clamp(2rem,5vw,3rem)] font-bold text-primary mb-4">合成角色游戏</h1>
+            
+            <div class="w-full bg-white rounded-xl p-4 game-shadow mb-6">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-2">
+                            <<i class="fa fa-star text-yellow-400"></</i>
+                            <span id="score" class="text-xl font-bold">0</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <<i class="fa fa-clock-o text-gray-500"></</i>
+                            <span id="time" class="text-xl">00:00</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="restartBtn" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg transition-all">
+                            <<i class="fa fa-refresh mr-1"></</i> 重新开始
+                        </button>
+                        <button id="pauseBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg transition-all">
+                            <<i class="fa fa-pause mr-1"></</i> 暂停
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="relative w-full aspect-square max-w-md mb-6">
+                <canvas id="gameCanvas" class="w-full h-full bg-neutral rounded-xl game-shadow"></canvas>
+                <div id="nextPiece" class="absolute -bottom-16 left-1/2 transform -translate-x-1/2 bg-white p-3 rounded-xl game-shadow">
+                    <img id="nextPieceImg" src="" alt="下一个角色" class="w-20 h-20 object-contain rounded-full">
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap justify-center gap-4 mb-8">
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char1/100/100" alt="角色1" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色1</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char2/100/100" alt="角色2" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色2</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char3/100/100" alt="角色3" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色3</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char4/100/100" alt="角色4" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色4</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char5/100/100" alt="角色5" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色5</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char6/100/100" alt="角色6" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色6</span>
+                </div>
+                <div class="flex flex-col items-center">
+                    <img src="https://picsum.photos/seed/char7/100/100" alt="角色7" class="w-16 h-16 object-cover rounded-full mb-1">
+                    <span class="text-sm">角色7</span>
+                </div>
+            </div>
+            
+            <div class="text-center text-gray-600 mb-8">
+                <p class="mb-2">点击或滑动屏幕发射角色</p>
+                <p>相同角色碰撞可合成更高级角色</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const config = {
+            width: 300,
+            height: 400,
+            padding: 20,
+            pieceRadius: 25,
+            pieceCount: 7,
+            gravity: 0.5,
+            friction: 0.95,
+            minSpeed: 1,
+            maxSpeed: 5,
+            minAngle: -Math.PI/6,
+            maxAngle: Math.PI/6,
+            spawnInterval: 1500,
+            comboBonus: 1.5,
+            maxCombo: 5
+        };
+
+        // 角色数据
+        const characters = [
+            { id: 0, src: 'https://picsum.photos/seed/char1/100/100', name: '角色1' },
+            { id: 1, src: 'https://picsum.photos/seed/char2/100/100', name: '角色2' },
+            { id: 2, src: 'https://picsum.photos/seed/char3/100/100', name: '角色3' },
+            { id: 3, src: 'https://picsum.photos/seed/char4/100/100', name: '角色4' },
+            { id: 4, src: 'https://picsum.photos/seed/char5/100/100', name: '角色5' },
+            { id: 5, src: 'https://picsum.photos/seed/char6/100/100', name: '角色6' },
+            { id: 6, src: 'https://picsum.photos/seed/char7/100/100', name: '角色7' }
+        ];
+
+        // 游戏状态
+        const gameState = {
+            canvas: null,
+            ctx: null,
+            pieces: [],
+            currentPiece: null,
+            nextPiece: null,
+            score: 0,
+            time: 0,
+            combo: 0,
+            isPlaying: false,
+            isPaused: false,
+            spawnTimer: null,
+            timeTimer: null
+        };
+
+        // 初始化游戏
+        function initGame() {
+            gameState.canvas = document.getElementById('gameCanvas');
+            gameState.ctx = gameState.canvas.getContext('2d');
+            
+            // 设置画布尺寸
+            gameState.canvas.width = config.width;
+            gameState.canvas.height = config.height;
+            
+            // 重置游戏状态
+            gameState.pieces = [];
+            gameState.score = 0;
+            gameState.time = 0;
+            gameState.combo = 0;
+            gameState.isPlaying = true;
+            gameState.isPaused = false;
+            
+            // 更新UI
+            document.getElementById('score').textContent = gameState.score;
+            updateTime();
+            
+            // 生成第一个角色
+            spawnNewPiece();
+            
+            // 设置事件监听
+            setupEventListeners();
+            
+            // 开始游戏循环
+            gameLoop();
+            
+            // 开始计时
+            gameState.timeTimer = setInterval(() => {
+                if (!gameState.isPaused && gameState.isPlaying) {
+                    gameState.time++;
+                    updateTime();
+                }
+            }, 1000);
+        }
+
+        // 更新时间显示
+        function updateTime() {
+            const minutes = Math.floor(gameState.time / 60).toString().padStart(2, '0');
+            const seconds = (gameState.time % 60).toString().padStart(2, '0');
+            document.getElementById('time').textContent = `${minutes}:${seconds}`;
+        }
+
+        // 设置事件监听
+        function setupEventListeners() {
+            // 点击发射
+            gameState.canvas.addEventListener('click', handleCanvasClick);
+            
+            // 触摸发射
+            gameState.canvas.addEventListener('touchstart', handleCanvasTouch);
+            
+            // 按钮事件
+            document.getElementById('restartBtn').addEventListener('click', restartGame);
+            document.getElementById('pauseBtn').addEventListener('click', togglePause);
+        }
+
+        // 处理点击发射
+        function handleCanvasClick(e) {
+            if (!gameState.isPlaying || gameState.isPaused || !gameState.currentPiece) return;
+            
+            const rect = gameState.canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            firePiece(x);
+        }
+
+        // 处理触摸发射
+        function handleCanvasTouch(e) {
+            if (!gameState.isPlaying || gameState.isPaused || !gameState.currentPiece) return;
+            
+            const touch = e.touches[0];
+            const rect = gameState.canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            
+            firePiece(x);
+            e.preventDefault();
+        }
+
+        // 发射角色
+        function firePiece(targetX) {
+            if (!gameState.currentPiece) return;
+            
+            // 计算发射角度和力度
+            const angle = config.minAngle + (targetX / config.width) * (config.maxAngle - config.minAngle);
+            const power = config.minSpeed + (1 - Math.abs(targetX - config.width/2)/ (config.width/2)) * (config.maxSpeed - config.minSpeed);
+            
+            // 设置初始速度
+            gameState.currentPiece.vx = Math.cos(angle) * power;
+            gameState.currentPiece.vy = Math.sin(angle) * power;
+            
+            // 标记为已发射
+            gameState.currentPiece.isLaunched = true;
+        }
+
+        // 生成新角色
+        function spawnNewPiece() {
+            // 保存当前角色作为下一个角色
+            if (gameState.currentPiece) {
+                gameState.nextPiece = gameState.currentPiece;
+                document.getElementById('nextPieceImg').src = gameState.nextPiece.src;
+            }
+            
+            // 随机选择一个角色
+            const randomId = Math.floor(Math.random() * config.pieceCount);
+            const char = characters[randomId];
+            
+            // 创建新角色
+            gameState.currentPiece = {
+                id: randomId,
+                src: char.src,
+                name: char.name,
+                x: config.width / 2,
+                y: config.padding + config.pieceRadius,
+                vx: 0,
+                vy: 0,
+                radius: config.pieceRadius,
+                isLaunched: false
+            };
+        }
+
+        // 检测碰撞
+        function checkCollisions() {
+            if (!gameState.currentPiece || !gameState.currentPiece.isLaunched) return;
+            
+            for (let i = 0; i < gameState.pieces.length; i++) {
+                const other = gameState.pieces[i];
+                const dx = gameState.currentPiece.x - other.x;
+                const dy = gameState.currentPiece.y - other.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // 检测碰撞
+                if (distance < gameState.currentPiece.radius + other.radius) {
+                    // 相同角色可以合成
+                    if (gameState.currentPiece.id === other.id) {
+                        combinePieces(i);
+                        return true;
+                    }
+                    
+                    // 不同角色则反弹
+                    const overlap = gameState.currentPiece.radius + other.radius - distance;
+                    const nx = dx / distance;
+                    const ny = dy / distance;
+                    
+                    // 应用碰撞反应
+                    const v1x = gameState.currentPiece.vx;
+                    const v1y = gameState.currentPiece.vy;
+                    const v2x = other.vx;
+                    const v2y = other.vy;
+                    
+                    gameState.currentPiece.vx = v2x;
+                    gameState.currentPiece.vy = v2y;
+                    other.vx = v1x;
+                    other.vy = v1y;
+                    
+                    // 分离角色
+                    gameState.currentPiece.x += nx * overlap * 0.5;
+                    gameState.currentPiece.y += ny * overlap * 0.5;
+                    other.x -= nx * overlap * 0.5;
+                    other.y -= ny * overlap * 0.5;
+                    
+                    return true;
+                }
+            }
+            
+            // 检测边界碰撞
+            if (gameState.currentPiece.x - gameState.currentPiece.radius < config.padding || 
+                gameState.currentPiece.x + gameState.currentPiece.radius > config.width - config.padding) {
+                gameState.currentPiece.vx = -gameState.currentPiece.vx * 0.8;
+                return true;
+            }
+            
+            return false;
+        }
+
+        // 合成角色
+        function combinePieces(index) {
+            const piece = gameState.pieces[index];
+            
+            // 加分（根据连击数增加分数）
+            const comboBonus = 1 + (gameState.combo / config.maxCombo) * (config.comboBonus - 1);
+            const points = 10 * (piece.id + 1) * comboBonus;
+            gameState.score += Math.round(points);
+            document.getElementById('score').textContent = gameState.score;
+            
+            // 增加连击数
+            gameState.combo = Math.min(gameState.combo + 1, config.maxCombo);
+            
+            // 移除被合成的角色
+            gameState.pieces.splice(index, 1);
+            
+            // 如果是最高级角色，游戏结束
+            if (piece.id === config.pieceCount - 1) {
+                endGame(true);
+                return;
+            }
+            
+            // 升级当前角色
+            gameState.currentPiece.id++;
+            gameState.currentPiece.src = characters[gameState.currentPiece.id].src;
+            gameState.currentPiece.name = characters[gameState.currentPiece.id].name;
+            gameState.currentPiece.isLaunched = false;
+            
+            // 播放合成动画
+            gameState.currentPiece.scale = 1.2;
+            setTimeout(() => {
+                gameState.currentPiece.scale = 1;
+            }, 200);
+        }
+
+        // 游戏循环
+        function gameLoop() {
+            if (!gameState.isPlaying || gameState.isPaused) return;
+            
+            // 清空画布
+            gameState.ctx.clearRect(0, 0, config.width, config.height);
+            
+            // 绘制背景
+            drawBackground();
+            
+            // 更新和绘制所有角色
+            updateAndDrawPieces();
+            
+            // 检测碰撞
+            checkCollisions();
+            
+            // 检测游戏结束
+            if (gameState.currentPiece && gameState.currentPiece.y + gameState.currentPiece.radius > config.height - config.padding) {
+                endGame(false);
+                return;
+            }
+            
+            // 继续循环
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 绘制背景
+        function drawBackground() {
+            // 绘制网格
+            gameState.ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)';
+            gameState.ctx.lineWidth = 1;
+            
+            const gridSize = 40;
+            for (let x = 0; x < config.width; x += gridSize) {
+                gameState.ctx.beginPath();
+                gameState.ctx.moveTo(x, 0);
+                gameState.ctx.lineTo(x, config.height);
+                gameState.ctx.stroke();
+            }
+            
+            for (let y = 0; y < config.height; y += gridSize) {
+                gameState.ctx.beginPath();
+                gameState.ctx.moveTo(0, y);
+                gameState.ctx.lineTo(config.width, y);
+                gameState.ctx.stroke();
+            }
+            
+            // 绘制边界
+            gameState.ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+            gameState.ctx.lineWidth = 2;
+            gameState.ctx.beginPath();
+            gameState.ctx.rect(config.padding, config.padding, 
+                              config.width - 2 * config.padding, 
+                              config.height - 2 * config.padding);
+            gameState.ctx.stroke();
+        }
+
+        // 更新并绘制所有角色
+        function updateAndDrawPieces() {
+            // 更新和绘制现有角色
+            for (let i = 0; i < gameState.pieces.length; i++) {
+                const piece = gameState.pieces[i];
+                
+                // 应用重力和摩擦力
+                piece.vy += config.gravity;
+                piece.vx *= config.friction;
+                piece.vy *= config.friction;
+                
+                // 更新位置
+                piece.x += piece.vx;
+                piece.y += piece.vy;
+                
+                // 绘制角色
+                drawPiece(piece);
+            }
+            
+            // 更新和绘制当前角色
+            if (gameState.currentPiece) {
+                if (gameState.currentPiece.isLaunched) {
+                    // 应用重力和摩擦力
+                    gameState.currentPiece.vy += config.gravity;
+                    gameState.currentPiece.vx *= config.friction;
+                    gameState.currentPiece.vy *= config.friction;
+                    
+                    // 更新位置
+                    gameState.currentPiece.x += gameState.currentPiece.vx;
+                    gameState.currentPiece.y += gameState.currentPiece.vy;
+                }
+                
+                // 绘制角色
+                drawPiece(gameState.currentPiece);
+                
+                // 如果角色停止移动且未发射，添加到角色列表并生成新角色
+                if (gameState.currentPiece.isLaunched && 
+                    Math.abs(gameState.currentPiece.vx) < 0.1 && 
+                    Math.abs(gameState.currentPiece.vy) < 0.1) {
+                    gameState.pieces.push(gameState.currentPiece);
+                    gameState.currentPiece = null;
+                    gameState.combo = 0;
+                    spawnNewPiece();
+                }
+            }
+        }
+
+        // 绘制角色
+        function drawPiece(piece) {
+            // 绘制角色图片
+            const img = new Image();
+            img.src = piece.src;
+            img.onload = () => {
+                const scale = piece.scale || 1;
+                gameState.ctx.save();
+                gameState.ctx.translate(piece.x, piece.y);
+                gameState.ctx.scale(scale, scale);
+                gameState.ctx.drawImage(img, -piece.radius, -piece.radius, 
+                                       piece.radius * 2, piece.radius * 2);
+                gameState.ctx.restore();
+            };
+            
+            // 绘制轮廓
+            gameState.ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+            gameState.ctx.lineWidth = 2;
+            gameState.ctx.beginPath();
+            gameState.ctx.arc(piece.x, piece.y, piece.radius, 0, Math.PI * 2);
+            gameState.ctx.stroke();
+        }
+
+        // 结束游戏
+        function endGame(isWin) {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timeTimer);
+            
+            // 显示游戏结束画面
+            const message = isWin ? '恭喜获胜！' : '游戏结束';
+            const title = isWin ? '胜利' : '再接再厉';
+            const icon = isWin ? 'fa-trophy' : 'fa-meh-o';
+            
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            overlay.innerHTML = `
+                <div class="bg-white p-8 rounded-xl text-center max-w-xs">
+                    <h2 class="text-2xl font-bold mb-2">${title}</h2>
+                    <p class="mb-4">${message}</p>
+                    <p class="font-bold mb-6">最终得分: ${gameState.score}</p>
+                    <button id="playAgain" class="bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg transition-all w-full">
+                        <<i class="${icon} mr-2"></</i> 再玩一次
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            
+            document.getElementById('playAgain').addEventListener('click', () => {
+                document.body.removeChild(overlay);
+                restartGame();
+            });
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            clearInterval(gameState.timeTimer);
+            initGame();
+        }
+
+        // 暂停/继续游戏
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            const btn = document.getElementById('pauseBtn');
+            
+            if (gameState.isPaused) {
+                btn.innerHTML = '<<i class="fa fa-play mr-1"></</i> 继续';
+                btn.classList.remove('bg-gray-200', 'hover:bg-gray-300', 'text-gray-800');
+                btn.classList.add('bg-primary', 'hover:bg-primary/90', 'text-white');
+                clearInterval(gameState.timeTimer);
+            } else {
+                btn.innerHTML = '<<i class="fa fa-pause mr-1"></</i> 暂停';
+                btn.classList.remove('bg-primary', 'hover:bg-primary/90', 'text-white');
+                btn.classList.add('bg-gray-200', 'hover:bg-gray-300', 'text-gray-800');
+                gameState.timeTimer = setInterval(() => {
+                    if (gameState.isPlaying) {
+                        gameState.time++;
+                        updateTime();
+                    }
+                }, 1000);
+                gameLoop();
+            }
+        }
+
+        // 页面加载完成后初始化游戏
+        window.onload = initGame;
+    </script>
+</body>
+</html>
